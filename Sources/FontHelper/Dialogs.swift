@@ -8,8 +8,8 @@ enum Dialogs {
         DispatchQueue.main.async {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Allow “\(plugin)” to use your fonts?"
-            alert.informativeText = "Only allow this if you just started this plugin in Figma. It lets the plugin read the font files installed on this Mac."
+            alert.messageText = "Allow “\(plugin)” to use Figma Friend?"
+            alert.informativeText = "Only allow this if you just started this plugin in Figma. It lets the plugin read the font files installed on this Mac and save files into your Downloads folder."
             alert.addButton(withTitle: "Allow")
             alert.addButton(withTitle: "Don’t Allow")
             alert.window.level = .floating
