@@ -24,8 +24,7 @@ import Network
 ///   POST /save?name=           body: the file. Shows a save dialog; a PDF is made smaller meanwhile
 ///                              (menu setting). {"saved": path, "bytes", "sentBytes"} or {"cancelled": true}
 ///   POST /save/downloads?name= body: the file. Saved straight into Downloads, nothing asked; a file
-///                              already there with that name is kept and the new one gets " 2" etc.
-///                              {"saved": path, "bytes"}
+///                              already there with that name is replaced. {"saved": path, "bytes"}
 final class Server {
     private var listener: NWListener?
     private(set) var status = "Starting…"
@@ -360,7 +359,7 @@ final class Server {
     }
 
     /// Writes the file into Downloads without asking. Only the file name is used from the request,
-    /// so nothing can be written anywhere else, and an existing file is never replaced.
+    /// so nothing can be written anywhere else. A file already there with that name is replaced.
     private func saveToDownloads(_ conn: NWConnection, name: String, data: Data) {
         var clean = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
         clean = clean.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -369,17 +368,9 @@ final class Server {
         guard let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
             return json(conn, ["error": "could not find the Downloads folder"], "500 Internal Server Error")
         }
-        let ext = (clean as NSString).pathExtension
-        let base = (clean as NSString).deletingPathExtension
-        var url = downloads.appendingPathComponent(clean)
-        var n = 2
-        while FileManager.default.fileExists(atPath: url.path) {
-            let numbered = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
-            url = downloads.appendingPathComponent(numbered)
-            n += 1
-        }
+        let url = downloads.appendingPathComponent(clean)
         do {
-            try data.write(to: url, options: .withoutOverwriting)
+            try data.write(to: url, options: .atomic)
             Log.write("saved \(url.path) (\(data.count) bytes)")
             json(conn, ["saved": url.path, "bytes": data.count])
         } catch {
